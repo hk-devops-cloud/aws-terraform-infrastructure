@@ -4,83 +4,70 @@
 
 ## Project Overview
 
-Designed, deployed, and destroyed AWS cloud infrastructure using Terraform Infrastructure as Code (IaC).
+# AWS Infrastructure with Terraform
 
-Automated the provisioning of networking resources, security policies, and an Ubuntu EC2 instance in the AWS us-east-2 region.
+Terraform configuration for deploying a basic AWS network and Ubuntu EC2 instance in `us-east-2`.
 
-## Technologies Used
+The setup includes a custom VPC, public subnet, Internet Gateway, route table, Security Group, and EC2 instance. SSH access is restricted to a configurable IPv4 CIDR.
 
-- Terraform and HashiCorp AWS Provider
-- Amazon VPC and EC2
-- Internet Gateway and Route Tables
-- Public Subnets
-- AWS Security Groups
-- Ubuntu Server 24.04
-- AWS CLI and SSH
-- Visual Studio Code
+## Architecture
 
-## Infrastructure Architecture
+| Resource | Configuration |
+|---|---|
+| VPC | 10.20.0.0/16 |
+| Public subnet | 10.20.1.0/24 |
+| Internet Gateway | Attached to VPC |
+| Route table | Default route via Internet Gateway |
+| EC2 | Ubuntu 24.04, t3.micro |
+| Security Group | SSH from specified /32 CIDR |
+| Region | us-east-2 |
 
-Internet → Internet Gateway → VPC (10.20.0.0/16) → Public Subnet (10.20.1.0/24) → EC2 Instance
+## Requirements
 
-The environment included a public route table, a Security Group restricting SSH to an authorized IP address, and an Ubuntu EC2 instance.
+- Terraform
+- AWS CLI with valid credentials
+- Existing EC2 key pair in us-east-2
 
-## Implementation
+## Usage
 
-1. Configured Terraform and AWS CLI authentication.
-2. Created a custom AWS VPC using Terraform.
-3. Provisioned a public subnet.
-4. Attached an Internet Gateway.
-5. Created a route table and subnet association.
-6. Configured Security Group ingress and egress rules.
-7. Provisioned an Ubuntu EC2 instance using a Canonical AMI.
-8. Configured Terraform outputs for resource IDs and the EC2 public IP.
-9. Verified SSH access and inspected Terraform state.
-10. Destroyed all nine managed resources using Terraform.
+Set the SSH CIDR in `terraform.tfvars`:
 
-## Terraform Workflow
+```hcl
+ssh_cidr = "YOUR_PUBLIC_IP/32"
+```
+
+The current EC2 configuration references the key pair `EC2-1-Pairkey`. Update this in `main.tf` if using a different key pair.
+
+Initialize and deploy:
 
 ```bash
 terraform init
-terraform fmt
 terraform validate
 terraform plan
 terraform apply
-terraform output
-terraform state list
-terraform plan -destroy
+```
+
+Retrieve the instance IP:
+
+```bash
+terraform output -raw ec2_public_ip
+```
+
+Clean up when finished:
+
+```bash
 terraform destroy
 ```
 
-## Troubleshooting
+## Notes
 
-**Issue: Unsaved Terraform configuration**
+- Terraform state is stored locally and excluded from version control.
+- The EC2 instance is deployed in a public subnet with a public IPv4 address.
+- This is a single-instance lab environment without high availability.
+- EC2, EBS, and public IPv4 usage may incur AWS charges.
 
-Terraform reported no infrastructure changes because the updated configuration had not been saved in VS Code.
+## Verification
 
-**Resolution:** Saved `main.tf` and reran `terraform plan`.
+The deployment was tested by connecting to the Ubuntu instance over SSH and checking the deployed resources in AWS. A subsequent Terraform plan returned no changes.
 
-**Issue: Invalid AWS resource type**
-
-Terraform rejected an incorrectly named Security Group rule resource.
-
-**Resolution:** Corrected the resource type to `aws_vpc_security_group_egress_rule`.
-
-## Security Practices
-
-- Restricted inbound SSH to a single authorized IPv4 address.
-- Used AWS CLI authentication rather than storing credentials in Terraform code.
-- Excluded Terraform state and private variable files from version control.
-- Reused an existing AWS key pair without exposing the private key.
-
-## Project Outcome
-
-Successfully automated an AWS infrastructure deployment involving nine Terraform-managed resources and verified the ability to recreate and remove the environment through code.
-
-## Future Improvements
-
-- Remote Terraform state management
-- Reusable Terraform modules
-- Automated deployment through GitHub Actions
-- Multiple environments using separate state configurations
-- Terraform security and policy scanning
+All nine managed resources were successfully removed using `terraform destroy`.
